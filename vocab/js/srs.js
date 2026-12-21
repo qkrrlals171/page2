@@ -29,28 +29,30 @@ const SRS = (() => {
     return toDateString(new Date(y, m - 1, d + days));
   }
 
-  // 채점 결과로 새 기록을 만듭니다. p가 없으면(처음 보는 단어) 0번 상자에서 시작합니다.
+  // 채점 결과로 새 기록을 만듭니다. 기록이 없으면(처음 보는 단어) 0번 상자에서 시작합니다.
+  // p는 기록이 든 객체면 무엇이든 됩니다(단어 객체 그대로 넘겨도 됨).
   function grade(p, g, now = today()) {
-    const cur = p || { box: 0, reviews: 0, lapses: 0 };
+    const cur = p || {};
+    const box0 = cur.box ?? 0;
     let box;
     if (g === GRADE.AGAIN) box = 0;
-    else if (g === GRADE.HARD) box = Math.max(cur.box, 1);
-    else box = Math.min(cur.box + 1, MAX_BOX);
+    else if (g === GRADE.HARD) box = Math.max(box0, 1);
+    else box = Math.min(box0 + 1, MAX_BOX);
     return {
       box,
       due: addDays(now, INTERVALS[box]),
-      reviews: cur.reviews + 1,
-      lapses: cur.lapses + (g === GRADE.AGAIN ? 1 : 0),
+      reviews: (cur.reviews ?? 0) + 1,
+      lapses: (cur.lapses ?? 0) + (g === GRADE.AGAIN ? 1 : 0),
       last: now,
     };
   }
 
   function isDue(p, now = today()) {
-    return !p || p.due <= now;
+    return !p || !p.due || p.due <= now;
   }
 
   function isLearned(p) {
-    return !!p && p.box >= LEARNED_BOX;
+    return !!p && (p.box ?? 0) >= LEARNED_BOX;
   }
 
   // TODO: 하루에 새로 보는 단어 수 제한 (단어장이 커지면 첫날에 전부 쏟아짐)

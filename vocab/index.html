@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>영어 단어 암기</title>
+<meta name="claude:search" content="영어 단어 암기 앱. 영어 단어만 넣으면 Claude가 품사, 한국어 뜻, 예문과 해석을 채워 줍니다. 카드를 넘기며 외우고 4지선다 퀴즈를 풀며, 간격 반복(라이트너 상자)으로 다음 복습 날짜를 정합니다. 단어장, 플래시카드, 영단어 퀴즈.">
 <!-- 폰 '홈 화면에 추가'용: 아이콘, 이름, 주소창 없이 열기 -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -26,7 +27,11 @@
     </nav>
   </header>
 
-  <main>
+  <p class="notice" id="notice" hidden></p>
+
+  <main id="main" aria-busy="true">
+    <p class="empty" id="loading">단어장을 불러오는 중…</p>
+
     <!-- 홈: 오늘 할 양과 진도 -->
     <section id="screen-home" class="screen" hidden>
       <div class="stats">
@@ -34,7 +39,11 @@
         <div class="stat"><span class="num" id="stat-learned">0</span><span class="label">외운 단어</span></div>
         <div class="stat"><span class="num" id="stat-total">0</span><span class="label">전체 단어</span></div>
       </div>
-      <a class="btn primary wide" href="#study">학습 시작</a>
+      <a class="btn primary wide" href="#study" id="home-start">학습 시작</a>
+      <div class="empty" id="home-empty" hidden>
+        <p>아직 단어가 없어요.<br>단어장에서 외울 단어를 넣어 보세요.</p>
+        <a class="btn primary" href="#words">단어 넣으러 가기</a>
+      </div>
     </section>
 
     <!-- 카드 학습: 단어 보고 → 뜻 확인 → 스스로 채점 -->
@@ -43,10 +52,13 @@
         <p class="progress" id="study-progress"></p>
         <div class="card">
           <div class="word" id="card-word"></div>
-          <button type="button" class="icon" id="card-speak" aria-label="발음 듣기">🔊</button>
+          <button type="button" class="icon" id="card-speak" aria-label="발음 듣기">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
           <div class="back" id="card-back" hidden>
-            <div class="meaning" id="card-meaning"></div>
+            <div class="meaning"><span class="pos" id="card-pos"></span> <span id="card-meaning"></span></div>
             <div class="example" id="card-example"></div>
+            <div class="example-ko" id="card-example-ko"></div>
           </div>
         </div>
         <div class="actions" id="study-front">
@@ -60,8 +72,8 @@
         <p class="hint">키보드: Space 뜻 보기 · 1 몰라요 · 2 애매해요 · 3 알아요</p>
       </div>
       <div class="empty" id="study-empty" hidden>
-        <p>오늘 복습할 단어를 다 봤어요.</p>
-        <a class="btn" href="#quiz">퀴즈 풀기</a>
+        <p id="study-empty-text">오늘 복습할 단어를 다 봤어요.</p>
+        <a class="btn" href="#quiz" id="study-empty-quiz">퀴즈 풀기</a>
       </div>
     </section>
 
@@ -82,27 +94,49 @@
       <p class="empty" id="quiz-empty" hidden>퀴즈를 내려면 단어가 4개 이상 있어야 해요.</p>
     </section>
 
-    <!-- 단어장: 추가 · 목록 · 삭제 -->
+    <!-- 단어장: 추가 · 고치기 · 삭제 -->
     <section id="screen-words" class="screen" hidden>
-      <form class="word-form" id="word-form" autocomplete="off">
-        <input name="word" placeholder="영어 단어" required>
-        <input name="meaning" placeholder="뜻" required>
-        <input name="example" placeholder="예문 (선택)">
-        <button class="btn primary">추가</button>
+      <form class="add" id="add-form" autocomplete="off">
+        <label for="f-word" id="f-title">영어 단어 넣기</label>
+        <div class="add-row">
+          <input id="f-word" name="word" placeholder="예: abandon, look forward to"
+                 autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <button class="btn primary" id="f-submit">추가</button>
+        </div>
+        <p class="help" id="f-help">뜻과 예문은 Claude가 채워요. 여러 개는 쉼표로 나눠 넣으세요.</p>
+        <details id="f-manual">
+          <summary>뜻·예문 직접 쓰기</summary>
+          <div class="manual">
+            <input id="f-pos" placeholder="품사 (선택)">
+            <input id="f-meaning" placeholder="뜻">
+            <input id="f-example" placeholder="예문 (선택)" autocapitalize="sentences">
+            <input id="f-example-ko" placeholder="예문 해석 (선택)">
+          </div>
+        </details>
+        <div class="edit-actions" id="f-edit-actions" hidden>
+          <button type="button" class="btn" id="f-cancel">취소</button>
+        </div>
+        <p class="status" id="f-status" role="status"></p>
       </form>
       <p class="progress" id="word-count"></p>
       <ul class="word-list" id="word-list"></ul>
-      <div class="foot">
+      <p class="empty" id="words-empty" hidden>아직 단어가 없어요. 위에 영어 단어를 넣어 보세요.</p>
+      <div class="foot" id="reset-box" hidden>
         <button type="button" class="link" id="btn-reset">단어장과 학습 기록 처음으로 되돌리기</button>
       </div>
     </section>
   </main>
+
+  <footer class="mode" id="mode"></footer>
 </div>
 
 <!-- 순서 중요: 아래 파일이 위 파일을 씁니다 -->
 <script src="js/words.js"></script>
-<script src="js/storage.js"></script>
 <script src="js/srs.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/fill.js"></script>
 <script src="js/app.js"></script>
+<!-- Claude 앱에서 새 버전이 올라와 페이지가 다시 열려도 입력하던 칸을 되살립니다 -->
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

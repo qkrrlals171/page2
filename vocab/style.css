@@ -1,19 +1,28 @@
+/* 색: 기기 설정(밝게/어둡게)을 따르고, Claude 앱이 data-theme을 정하면 그쪽을 따릅니다. */
 :root {
+  color-scheme: light;
   --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0f0ed; --line: #e2e2dd;
   --text: #1c1c1a; --muted: #6b6b66; --accent: #1f5fbf; --on-accent: #ffffff;
   --good: #1d7a46; --bad: #b4372f;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #141413; --surface: #1d1d1b; --surface-2: #262624; --line: #33332f;
     --text: #ececea; --muted: #9a9a94; --accent: #7fa8ee; --on-accent: #141413;
     --good: #5cc48a; --bad: #ec7d74;
   }
 }
-* { box-sizing: border-box; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141413; --surface: #1d1d1b; --surface-2: #262624; --line: #33332f;
+  --text: #ececea; --muted: #9a9a94; --accent: #7fa8ee; --on-accent: #141413;
+  --good: #5cc48a; --bad: #ec7d74;
+}
+* { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; background: var(--bg); color: var(--text);
+  margin: 0; background: var(--bg); color: var(--text); overflow-x: clip;
   font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 /* 홈 화면 앱으로 열면 화면 위 시계·노치 영역까지 쓰므로 그만큼 띄웁니다. */
@@ -45,8 +54,13 @@ h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
 .btn.wide { width: 100%; }
 .btn:disabled { cursor: default; }
 button, .btn, .tabs a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } /* 연타해도 확대되지 않게 */
-.icon { border: 0; background: none; font-size: 20px; cursor: pointer; padding: 4px; }
-.link { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.icon { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 10px; border-radius: 8px; line-height: 0; }
+.link {
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px;
+  text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 8px;
+}
+.link.armed { color: var(--bad); font-weight: 600; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 글자가 16px보다 작으면 아이폰이 입력할 때 화면을 확대합니다. */
 input {
   font: inherit; font-size: 16px; color: var(--text); background: var(--surface);
@@ -70,6 +84,9 @@ input {
 .card .back { display: grid; gap: 8px; }
 .card .meaning { font-size: 20px; }
 .card .example { color: var(--muted); font-style: italic; }
+.card .example-ko { color: var(--muted); font-size: 14px; }
+.pos { color: var(--accent); font-size: 13px; font-weight: 600; }
+.card .pos:empty { display: none; }
 .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 12px; }
 .hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 14px; }
 @media (hover: none) { .hint { display: none; } }
@@ -81,20 +98,36 @@ input {
 .choices .btn.wrong { border-color: var(--bad); color: var(--bad); }
 
 /* 단어장 */
-.word-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-.word-form [name="example"], .word-form .btn { grid-column: 1 / -1; }
+.add {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; margin-bottom: 16px; display: grid; gap: 8px;
+}
+.add label { font-weight: 700; }
+.add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.help { color: var(--muted); font-size: 13px; margin: 0; }
+.add summary { color: var(--muted); font-size: 14px; cursor: pointer; padding: 6px 0; }
+.manual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; margin-top: 6px; }
+.manual #f-example, .manual #f-example-ko { grid-column: 1 / -1; }
+.edit-actions { display: flex; justify-content: flex-end; }
+.status { margin: 0; font-size: 14px; color: var(--text); }
+.status:empty { display: none; }
 .word-list {
   list-style: none; margin: 0; padding: 0;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
 }
 .word-list li {
-  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center;
-  padding: 10px 12px; border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center;
+  padding: 8px 4px 4px 12px; border-bottom: 1px solid var(--line);
 }
 .word-list li:last-child { border-bottom: 0; }
-.word-list .w { font-weight: 600; }
+.word-list .w { font-weight: 600; overflow-wrap: anywhere; }
 .word-list .m { color: var(--muted); font-size: 14px; }
-.word-list .box { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 12px; text-align: right; }
-.word-list .link { grid-column: 2; grid-row: 2; justify-self: end; }
+.word-list .box { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 13px; text-align: right; padding-right: 8px; }
+.word-list .tools { grid-column: 2; grid-row: 2; justify-self: end; display: flex; }
+.notice {
+  background: var(--surface); border: 1px solid var(--bad); color: var(--bad);
+  border-radius: 8px; padding: 10px 12px; font-size: 14px;
+}
 .empty { color: var(--muted); text-align: center; padding: 40px 0; }
 .foot { margin-top: 20px; text-align: right; }
+.mode { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
