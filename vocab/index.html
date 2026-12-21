@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영어 단어 암기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>영어 단어 암기</h1>
+    <nav class="tabs">
+      <a href="#home">홈</a>
+      <a href="#study">카드 학습</a>
+      <a href="#quiz">퀴즈</a>
+      <a href="#words">단어장</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 홈: 오늘 할 양과 진도 -->
+    <section id="screen-home" class="screen" hidden>
+      <div class="stats">
+        <div class="stat"><span class="num" id="stat-due">0</span><span class="label">오늘 복습</span></div>
+        <div class="stat"><span class="num" id="stat-learned">0</span><span class="label">외운 단어</span></div>
+        <div class="stat"><span class="num" id="stat-total">0</span><span class="label">전체 단어</span></div>
+      </div>
+      <a class="btn primary wide" href="#study">학습 시작</a>
+    </section>
+
+    <!-- 카드 학습: 단어 보고 → 뜻 확인 → 스스로 채점 -->
+    <section id="screen-study" class="screen" hidden>
+      <div id="study-body">
+        <p class="progress" id="study-progress"></p>
+        <div class="card">
+          <div class="word" id="card-word"></div>
+          <button type="button" class="icon" id="card-speak" aria-label="발음 듣기">🔊</button>
+          <div class="back" id="card-back" hidden>
+            <div class="meaning" id="card-meaning"></div>
+            <div class="example" id="card-example"></div>
+          </div>
+        </div>
+        <div class="actions" id="study-front">
+          <button type="button" class="btn primary" id="btn-flip">뜻 보기</button>
+        </div>
+        <div class="actions" id="study-back" hidden>
+          <button type="button" class="btn bad" data-grade="0">몰라요</button>
+          <button type="button" class="btn" data-grade="1">애매해요</button>
+          <button type="button" class="btn good" data-grade="2">알아요</button>
+        </div>
+        <p class="hint">키보드: Space 뜻 보기 · 1 몰라요 · 2 애매해요 · 3 알아요</p>
+      </div>
+      <div class="empty" id="study-empty" hidden>
+        <p>오늘 복습할 단어를 다 봤어요.</p>
+        <a class="btn" href="#quiz">퀴즈 풀기</a>
+      </div>
+    </section>
+
+    <!-- 퀴즈: 4지선다 -->
+    <section id="screen-quiz" class="screen" hidden>
+      <div id="quiz-body">
+        <p class="progress" id="quiz-progress"></p>
+        <div class="card"><div class="word" id="quiz-word"></div></div>
+        <div class="choices" id="quiz-choices"></div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="quiz-next" hidden>다음</button>
+        </div>
+      </div>
+      <div class="empty" id="quiz-result" hidden>
+        <p id="quiz-score"></p>
+        <button type="button" class="btn primary" id="quiz-again">다시 풀기</button>
+      </div>
+      <p class="empty" id="quiz-empty" hidden>퀴즈를 내려면 단어가 4개 이상 있어야 해요.</p>
+    </section>
+
+    <!-- 단어장: 추가 · 목록 · 삭제 -->
+    <section id="screen-words" class="screen" hidden>
+      <form class="word-form" id="word-form" autocomplete="off">
+        <input name="word" placeholder="영어 단어" required>
+        <input name="meaning" placeholder="뜻" required>
+        <input name="example" placeholder="예문 (선택)">
+        <button class="btn primary">추가</button>
+      </form>
+      <p class="progress" id="word-count"></p>
+      <ul class="word-list" id="word-list"></ul>
+      <div class="foot">
+        <button type="button" class="link" id="btn-reset">단어장과 학습 기록 처음으로 되돌리기</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 순서 중요: 아래 파일이 위 파일을 씁니다 -->
+<script src="js/words.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/srs.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

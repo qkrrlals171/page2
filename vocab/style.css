@@ -1,0 +1,93 @@
+:root {
+  --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0f0ed; --line: #e2e2dd;
+  --text: #1c1c1a; --muted: #6b6b66; --accent: #1f5fbf; --on-accent: #ffffff;
+  --good: #1d7a46; --bad: #b4372f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413; --surface: #1d1d1b; --surface-2: #262624; --line: #33332f;
+    --text: #ececea; --muted: #9a9a94; --accent: #7fa8ee; --on-accent: #141413;
+    --good: #5cc48a; --bad: #ec7d74;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+.wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+
+/* 탭 */
+.tabs { display: flex; gap: 4px; margin: 14px 0 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs a {
+  color: var(--muted); text-decoration: none; font-weight: 600; white-space: nowrap;
+  padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+
+/* 버튼 · 입력 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-weight: 600; color: var(--text); text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 11px 16px; cursor: pointer;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.good { color: var(--good); }
+.btn.bad { color: var(--bad); }
+.btn.wide { width: 100%; }
+.btn:disabled { cursor: default; }
+.icon { border: 0; background: none; font-size: 20px; cursor: pointer; padding: 4px; }
+.link { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+input {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0;
+}
+
+/* 홈 */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 12px; }
+.stat .num { display: block; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat .label { color: var(--muted); font-size: 13px; }
+
+/* 카드 */
+.progress { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  min-height: 240px; padding: 28px 20px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.card .word { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.card .back { display: grid; gap: 8px; }
+.card .meaning { font-size: 20px; }
+.card .example { color: var(--muted); font-style: italic; }
+.actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 12px; }
+.hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 14px; }
+@media (hover: none) { .hint { display: none; } }
+
+/* 퀴즈 */
+.choices { display: grid; gap: 8px; margin-top: 12px; }
+.choices .btn { justify-content: flex-start; text-align: left; font-weight: 500; }
+.choices .btn.correct { border-color: var(--good); color: var(--good); font-weight: 700; }
+.choices .btn.wrong { border-color: var(--bad); color: var(--bad); }
+
+/* 단어장 */
+.word-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.word-form [name="example"], .word-form .btn { grid-column: 1 / -1; }
+.word-list {
+  list-style: none; margin: 0; padding: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+}
+.word-list li {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center;
+  padding: 10px 12px; border-bottom: 1px solid var(--line);
+}
+.word-list li:last-child { border-bottom: 0; }
+.word-list .w { font-weight: 600; }
+.word-list .m { color: var(--muted); font-size: 14px; }
+.word-list .box { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 12px; text-align: right; }
+.word-list .link { grid-column: 2; grid-row: 2; justify-self: end; }
+.empty { color: var(--muted); text-align: center; padding: 40px 0; }
+.foot { margin-top: 20px; text-align: right; }
