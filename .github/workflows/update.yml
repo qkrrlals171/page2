@@ -49,10 +49,6 @@ jobs:
             python -m kbostats -v update
           fi
 
-      # Pages는 배포할 때마다 사이트 전체를 바꾸므로 단어장 페이지도 함께 올립니다.
-      - name: 단어장 함께 넣기
-        run: cp -r vocab site/vocab
-
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

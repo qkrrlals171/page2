@@ -13,7 +13,7 @@ FanGraphs나 Baseball-Reference 값을 가져오지 않습니다. 가중치, 파
 
 **페이지 주소:** https://qkrrlals171.github.io/page2/
 
-같은 저장소에 영어 단어 암기 페이지도 있습니다: https://qkrrlals171.github.io/page2/vocab/ ([설명](vocab/README.md))
+같은 저장소의 `vocab/`에는 Claude 앱에서 쓰는 영어 단어 암기 페이지의 코드가 있습니다 ([설명](vocab/README.md)).
 
 ## GitHub에서 자동으로 돌아가는 방식
 
