@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>영어 단어 암기</title>
-<meta name="claude:search" content="영어 단어 암기 앱. 영어 단어만 넣으면 Claude가 품사, 한국어 뜻, 예문과 해석을 채워 줍니다. 카드를 넘기며 외우고 4지선다 퀴즈를 풀며, 간격 반복(라이트너 상자)으로 다음 복습 날짜를 정합니다. 단어장, 플래시카드, 영단어 퀴즈.">
+<meta name="claude:search" content="영어 단어 암기 앱. 영어 단어만 넣으면 Claude가 품사, 한국어 뜻, 예문과 해석을 채워 줍니다. 영어→한국어, 한국어→영어, 예문 빈칸 채우기 4지선다 퀴즈를 풀고, 결과에 따라 간격 반복(라이트너 상자)으로 다음 복습 날짜를 정합니다. 플래시카드도 있습니다. 단어장, 영단어 퀴즈, 토익 단어.">
 <!-- 폰 '홈 화면에 추가'용: 아이콘, 이름, 주소창 없이 열기 -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -21,8 +21,8 @@
     <h1>영어 단어 암기</h1>
     <nav class="tabs">
       <a href="#home">홈</a>
-      <a href="#study">카드 학습</a>
       <a href="#quiz">퀴즈</a>
+      <a href="#study">카드 학습</a>
       <a href="#words">단어장</a>
     </nav>
   </header>
@@ -39,7 +39,10 @@
         <div class="stat"><span class="num" id="stat-learned">0</span><span class="label">외운 단어</span></div>
         <div class="stat"><span class="num" id="stat-total">0</span><span class="label">전체 단어</span></div>
       </div>
-      <a class="btn primary wide" href="#study" id="home-start">학습 시작</a>
+      <div class="home-btns" id="home-start">
+        <a class="btn primary wide" href="#quiz">퀴즈로 공부하기</a>
+        <a class="btn wide" href="#study">카드로 보기</a>
+      </div>
       <p class="help center" id="home-note">새 단어는 하루 <span class="new-per-day">20</span>개씩 나와요. 복습할 단어는 날짜가 되면 다 나와요.</p>
       <div class="empty" id="home-empty" hidden>
         <p>아직 단어가 없어요.</p>
@@ -82,19 +85,38 @@
       </div>
     </section>
 
-    <!-- 퀴즈: 4지선다 -->
+    <!-- 퀴즈: 영→한, 한→영, 예문 빈칸. 오늘 볼 단어로 내고, 결과가 복습 일정에 남습니다 -->
     <section id="screen-quiz" class="screen" hidden>
+      <div class="seg" id="quiz-modes" role="group" aria-label="문제 방식">
+        <button type="button" data-mode="en">영 → 한</button>
+        <button type="button" data-mode="ko">한 → 영</button>
+        <button type="button" data-mode="ex">예문</button>
+      </div>
       <div id="quiz-body">
         <p class="progress" id="quiz-progress"></p>
-        <div class="card"><div class="word" id="quiz-word"></div></div>
+        <div class="card quiz-card">
+          <p class="ask" id="quiz-ask"></p>
+          <div class="prompt" id="quiz-prompt"></div>
+          <div class="sub" id="quiz-sub"></div>
+        </div>
         <div class="choices" id="quiz-choices"></div>
+        <div class="feedback" id="quiz-feedback" hidden>
+          <p class="verdict" id="quiz-verdict"></p>
+          <p class="answer">
+            <span id="quiz-answer"></span>
+            <button type="button" class="icon" id="quiz-speak" aria-label="발음 듣기"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          </p>
+          <p class="example" id="quiz-example"></p>
+        </div>
         <div class="actions">
           <button type="button" class="btn primary" id="quiz-next" hidden>다음</button>
         </div>
+        <p class="hint">키보드: 1~4 고르기 · Enter 다음</p>
       </div>
       <div class="empty" id="quiz-result" hidden>
         <p id="quiz-score"></p>
-        <button type="button" class="btn primary" id="quiz-again">다시 풀기</button>
+        <button type="button" class="btn primary" id="quiz-practice">전체 단어로 연습하기</button>
+        <p class="help center">연습은 복습 일정에 남지 않아요.</p>
       </div>
       <p class="empty" id="quiz-empty" hidden>퀴즈를 내려면 단어가 4개 이상 있어야 해요.</p>
     </section>
@@ -144,6 +166,7 @@
 <script src="js/srs.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/fill.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/app.js"></script>
 <!-- Claude 앱에서 새 버전이 올라와 페이지가 다시 열려도 입력하던 칸을 되살립니다 -->
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

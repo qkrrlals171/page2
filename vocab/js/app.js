@@ -150,73 +150,196 @@
     }
   });
 
-  // ---------- 퀴즈 (단어 보고 뜻 고르기) ----------
-  // TODO: 뜻 보고 단어 고르기, 철자 직접 입력하기, 예문 빈칸 채우기 같은 문제 유형 추가
-  // TODO: 틀린 문제를 복습 일정에 반영할지 정하기 (지금은 학습 기록과 따로 놂)
-  const QUIZ_SIZE = 10;
-  const CHOICES = 4;
+  // ---------- 퀴즈 ----------
+  // 오늘 볼 단어(복습할 단어 + 오늘 몫의 새 단어)로 문제를 내고, 결과를 복습 일정에 남깁니다.
+  //   맞히면 한 칸 위 상자로, 틀리면 0번 상자로 가고 이번 퀴즈가 끝나기 전에 한 번 더 나옵니다.
+  // 오늘 몫을 다 풀면 '연습'으로 전체 단어에서 10문제를 풀 수 있습니다. 연습은 기록하지 않습니다.
+  // 문제 만들기는 quiz.js.
+  const PRACTICE_SIZE = 10;
+  const ASK = {
+    en: '알맞은 뜻을 고르세요',
+    ko: '알맞은 영어 단어를 고르세요',
+    ex: '빈칸에 들어갈 단어를 고르세요',
+  };
 
   const quiz = {
-    questions: [],
-    index: 0,
-    score: 0,
+    mode: 'en',
+    practice: false,
+    queue: [],
+    q: null, // 지금 문제
+    answered: false,
+    missed: new Set(),
+    firstTry: 0,
+    count: 0,
 
     enter() {
-      const enough = state.words.length >= CHOICES;
+      this.start(false);
+    },
+
+    setMode(mode) {
+      if (!Quiz.MODES.includes(mode)) return;
+      this.mode = mode;
+      try {
+        localStorage.setItem('vocab.quizMode', mode);
+      } catch (e) {
+        // 기억 못 해도 괜찮습니다.
+      }
+      document.querySelectorAll('#quiz-modes button').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+      });
+      if (this.q && !this.answered) this.show(this.q.word); // 아직 안 푼 문제는 새 방식으로 다시
+    },
+
+    start(practice) {
+      const enough = state.words.length >= Quiz.CHOICES;
       $('quiz-empty').hidden = enough;
       $('quiz-body').hidden = !enough;
       $('quiz-result').hidden = true;
+      this.q = null;
       if (!enough) return;
-      this.questions = shuffle(state.words).slice(0, QUIZ_SIZE);
-      this.index = 0;
-      this.score = 0;
-      this.show();
+      this.practice = practice;
+      this.queue = practice ? shuffle(state.words).slice(0, PRACTICE_SIZE) : shuffle(dueWords());
+      this.count = this.queue.length;
+      this.missed = new Set();
+      this.firstTry = 0;
+      this.next();
     },
 
-    show() {
-      if (this.index >= this.questions.length) return this.finish();
-      const q = this.questions[this.index];
-      const wrong = shuffle(state.words.filter((w) => w.id !== q.id)).slice(0, CHOICES - 1);
+    next() {
+      const w = this.queue.shift();
+      if (!w) return this.finish();
+      this.show(w);
+    },
 
-      $('quiz-progress').textContent = `${this.index + 1} / ${this.questions.length}`;
-      $('quiz-word').textContent = q.word;
-      $('quiz-next').hidden = true;
+    show(w) {
+      const q = Quiz.make(w, this.mode, state.words);
+      if (!q) return this.next(); // 뜻이 겹쳐 보기를 못 만들면 건너뜀
+      this.q = q;
+      this.answered = false;
+      $('quiz-body').hidden = false;
+      $('quiz-result').hidden = true;
+      $('quiz-progress').textContent = this.practice
+        ? `연습 · 남은 문제 ${this.queue.length + 1}개`
+        : `오늘 공부 · 남은 문제 ${this.queue.length + 1}개`;
+      $('quiz-ask').textContent = ASK[q.mode];
+
+      const prompt = $('quiz-prompt');
+      prompt.className = 'prompt ' + q.mode;
+      prompt.replaceChildren();
+      if (q.mode === 'en') {
+        prompt.textContent = w.word;
+        $('quiz-sub').textContent = '';
+      } else if (q.mode === 'ko') {
+        prompt.textContent = w.meaning;
+        $('quiz-sub').textContent = w.pos || '';
+      } else {
+        const gap = document.createElement('span');
+        gap.className = 'gap';
+        gap.textContent = '_____';
+        prompt.append(q.blank.before, gap, q.blank.after);
+        $('quiz-sub').textContent = w.exampleKo || '';
+      }
+
       const box = $('quiz-choices');
       box.replaceChildren();
-      for (const option of shuffle([q, ...wrong])) {
+      q.choices.forEach((c, i) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn';
-        btn.textContent = option.meaning;
-        btn.dataset.correct = option.id === q.id ? '1' : '';
+        btn.textContent = q.mode === 'en' ? c.meaning : c.word;
+        btn.dataset.correct = c === w ? '1' : '';
+        btn.dataset.key = String(i + 1);
         btn.addEventListener('click', () => this.pick(btn));
         box.append(btn);
-      }
+      });
+      $('quiz-feedback').hidden = true;
+      $('quiz-next').hidden = true;
     },
 
     pick(btn) {
+      if (!this.q || this.answered) return;
+      this.answered = true;
+      const w = this.q.word;
+      const right = !!btn.dataset.correct;
       [...$('quiz-choices').children].forEach((b) => {
         b.disabled = true;
         if (b.dataset.correct) b.classList.add('correct');
       });
-      if (btn.dataset.correct) this.score++;
-      else btn.classList.add('wrong');
+      if (!right) btn.classList.add('wrong');
+
+      if (!this.practice) {
+        Object.assign(w, SRS.grade(w, right ? SRS.GRADE.GOOD : SRS.GRADE.AGAIN));
+        save(w);
+      }
+      if (right) {
+        if (!this.missed.has(w.id)) this.firstTry++;
+      } else {
+        this.missed.add(w.id);
+        this.queue.push(w); // 끝나기 전에 한 번 더
+      }
+
+      $('quiz-verdict').textContent = right ? '맞았어요!' : '틀렸어요. 끝나기 전에 한 번 더 나와요.';
+      $('quiz-verdict').className = 'verdict ' + (right ? 'good' : 'bad');
+      $('quiz-answer').replaceChildren();
+      const strong = document.createElement('strong');
+      strong.textContent = w.word;
+      $('quiz-answer').append(strong, `${w.pos ? ' (' + w.pos + ')' : ''} — ${w.meaning}`);
+      const ex = $('quiz-example');
+      ex.replaceChildren();
+      if (w.example) {
+        const gap = Quiz.blank(w.word, w.example);
+        if (gap) {
+          const b = document.createElement('strong');
+          b.textContent = w.example.slice(gap.before.length, w.example.length - gap.after.length);
+          ex.append(gap.before, b, gap.after);
+        } else {
+          ex.append(w.example);
+        }
+        if (w.exampleKo) ex.append(document.createElement('br'), w.exampleKo);
+      }
+      $('quiz-feedback').hidden = false;
       $('quiz-next').hidden = false;
       $('quiz-next').focus();
     },
 
     finish() {
+      this.q = null;
       $('quiz-body').hidden = true;
       $('quiz-result').hidden = false;
-      $('quiz-score').textContent = `${this.questions.length}문제 중 ${this.score}개 맞혔어요.`;
+      if (!this.count) {
+        $('quiz-score').textContent = '오늘 풀 단어를 다 풀었어요. 내일 다시 오세요!';
+      } else {
+        $('quiz-score').textContent = `${this.practice ? '연습 끝! ' : '오늘 공부 끝! '}`
+          + `${this.count}문제 중 ${this.firstTry}개를 한 번에 맞혔어요.`;
+      }
+      $('quiz-practice').textContent = this.practice ? '한 번 더 연습하기' : '전체 단어로 연습하기';
     },
   };
 
-  $('quiz-next').addEventListener('click', () => {
-    quiz.index++;
-    quiz.show();
+  try {
+    quiz.mode = localStorage.getItem('vocab.quizMode') || 'en';
+  } catch (e) {
+    // 기본은 영 → 한
+  }
+  quiz.setMode(quiz.mode);
+  $('quiz-modes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (b) quiz.setMode(b.dataset.mode);
   });
-  $('quiz-again').addEventListener('click', () => quiz.enter());
+  $('quiz-next').addEventListener('click', () => quiz.next());
+  $('quiz-practice').addEventListener('click', () => quiz.start(true));
+  $('quiz-speak').hidden = !canSpeak;
+  $('quiz-speak').addEventListener('click', () => quiz.q && speak(quiz.q.word.word));
+  document.addEventListener('keydown', (e) => {
+    if (currentScreen !== 'quiz' || e.target.matches('input') || e.repeat || !quiz.q) return;
+    if (!quiz.answered && ['1', '2', '3', '4'].includes(e.key)) {
+      const btn = $('quiz-choices').querySelector(`[data-key="${e.key}"]`);
+      if (btn) quiz.pick(btn);
+    } else if (quiz.answered && e.key === 'Enter' && e.target.id !== 'quiz-next') {
+      e.preventDefault();
+      quiz.next();
+    }
+  });
 
   // ---------- 단어장 ----------
   // TODO: 검색, 정렬(상자 순·추가 순)

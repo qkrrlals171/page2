@@ -92,6 +92,34 @@ input {
 @media (hover: none) { .hint { display: none; } }
 
 /* 퀴즈 */
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+.seg button {
+  border: 0; background: var(--surface); color: var(--muted); font: inherit; font-weight: 600;
+  min-height: 44px; cursor: pointer; touch-action: manipulation;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.quiz-card { min-height: 200px; gap: 10px; }
+.quiz-card .ask { margin: 0; color: var(--muted); font-size: 13px; }
+.prompt { font-weight: 700; overflow-wrap: anywhere; }
+.prompt.en { font-size: 34px; letter-spacing: -0.01em; }
+.prompt.ko { font-size: 24px; }
+.prompt.ex { font-size: 19px; font-weight: 500; line-height: 1.6; }
+.prompt .gap { color: var(--accent); font-weight: 700; }
+.quiz-card .sub { color: var(--muted); font-size: 14px; }
+.quiz-card .sub:empty { display: none; }
+.feedback {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; margin-top: 12px;
+}
+.feedback p { margin: 0; }
+.feedback .verdict { font-weight: 700; }
+.feedback .verdict.good { color: var(--good); }
+.feedback .verdict.bad { color: var(--bad); }
+.feedback .answer { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.feedback .example { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.feedback .example strong { color: var(--text); }
+.home-btns { display: grid; gap: 8px; }
 .choices { display: grid; gap: 8px; margin-top: 12px; }
 .choices .btn { justify-content: flex-start; text-align: left; font-weight: 500; }
 .choices .btn.correct { border-color: var(--good); color: var(--good); font-weight: 700; }
