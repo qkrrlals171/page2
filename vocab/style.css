@@ -72,7 +72,7 @@ input {
 .stat .label { color: var(--muted); font-size: 13px; }
 
 /* 카드 */
-.progress { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.progress { color: var(--muted); font-size: 13px; margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
   min-height: 240px; padding: 28px 20px; text-align: center;

@@ -31,7 +31,6 @@
     speechSynthesis.speak(u);
   }
 
-  const dueWords = () => SRS.todayWords(state.words); // 복습할 단어 + 오늘 몫의 새 단어
   const byAdded = (a, b) => (b.added ?? 0) - (a.added ?? 0);
   const findWord = (word) => state.words.find((w) => w.word.toLowerCase() === word.toLowerCase());
   const newId = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -74,18 +73,18 @@
       document.querySelector('.stats').hidden = empty;
       $('home-start').hidden = empty;
       $('home-note').hidden = empty;
-      $('stat-due').textContent = dueWords().length;
+      $('stat-review').textContent = SRS.reviewWords(state.words).length;
+      $('stat-new').textContent = SRS.newWords(state.words).length;
       $('stat-learned').textContent = state.words.filter((w) => SRS.isLearned(w)).length;
-      $('stat-total').textContent = state.words.length;
     },
   };
 
   // ---------- 퀴즈 ----------
-  // 오늘 볼 단어(복습할 단어 + 오늘 몫의 새 단어)로 문제를 내고, 결과를 복습 일정에 남깁니다.
-  //   맞히면 한 칸 위 상자로, 틀리면 0번 상자로 가고 이번 퀴즈가 끝나기 전에 한 번 더 나옵니다.
-  // 오늘 몫을 다 풀면 '연습'으로 전체 단어에서 10문제를 풀 수 있습니다. 연습은 기록하지 않습니다.
+  // 하루 개수 제한 없이 원하는 만큼 풉니다. 복습할 때가 된 단어부터, 그다음 새 단어를 차례로 냅니다.
+  //   맞히면 한 칸 위 상자로, 틀리면 0번 상자로 가고 몇 문제 뒤에 한 번 더 나옵니다.
+  // 복습할 단어와 새 단어를 다 풀면 '연습'으로 전체 단어를 섞어 풀 수 있습니다. 연습은 기록하지 않습니다.
   // 문제 만들기는 quiz.js.
-  const PRACTICE_SIZE = 10;
+  const RETRY_AFTER = 3; // 틀린 단어를 다시 낼 때까지 문제 수
   const ASK = {
     en: '알맞은 뜻을 고르세요',
     ko: '알맞은 영어 단어를 고르세요',
@@ -98,9 +97,8 @@
     queue: [],
     q: null, // 지금 문제
     answered: false,
-    missed: new Set(),
-    firstTry: 0,
-    count: 0,
+    asked: 0, // 이번에 푼 문제 수
+    right: 0, // 그중 맞힌 수
 
     enter() {
       this.start(false);
@@ -128,10 +126,11 @@
       this.q = null;
       if (!enough) return;
       this.practice = practice;
-      this.queue = practice ? shuffle(state.words).slice(0, PRACTICE_SIZE) : shuffle(dueWords());
-      this.count = this.queue.length;
-      this.missed = new Set();
-      this.firstTry = 0;
+      this.queue = practice
+        ? shuffle(state.words)
+        : [...shuffle(SRS.reviewWords(state.words)), ...SRS.newWords(state.words)];
+      this.asked = 0;
+      this.right = 0;
       this.next();
     },
 
@@ -148,9 +147,7 @@
       this.answered = false;
       $('quiz-body').hidden = false;
       $('quiz-result').hidden = true;
-      $('quiz-progress').textContent = this.practice
-        ? `연습 · 남은 문제 ${this.queue.length + 1}개`
-        : `오늘 공부 · 남은 문제 ${this.queue.length + 1}개`;
+      this.showProgress();
       $('quiz-ask').textContent = ASK[q.mode];
 
       const prompt = $('quiz-prompt');
@@ -201,14 +198,12 @@
         Object.assign(w, SRS.grade(w, right ? SRS.GRADE.GOOD : SRS.GRADE.AGAIN));
         save(w);
       }
-      if (right) {
-        if (!this.missed.has(w.id)) this.firstTry++;
-      } else {
-        this.missed.add(w.id);
-        this.queue.push(w); // 끝나기 전에 한 번 더
-      }
+      this.asked++;
+      if (right) this.right++;
+      else this.queue.splice(Math.min(RETRY_AFTER, this.queue.length), 0, w); // 몇 문제 뒤에 한 번 더
+      this.showProgress();
 
-      $('quiz-verdict').textContent = right ? '맞았어요!' : '틀렸어요. 끝나기 전에 한 번 더 나와요.';
+      $('quiz-verdict').textContent = right ? '맞았어요!' : '틀렸어요. 조금 뒤에 한 번 더 나와요.';
       $('quiz-verdict').className = 'verdict ' + (right ? 'good' : 'bad');
       $('quiz-answer').replaceChildren();
       const strong = document.createElement('strong');
@@ -232,17 +227,27 @@
       $('quiz-next').focus();
     },
 
+    // 위쪽 줄: 남은 양(왼쪽)과 이번에 맞힌 수(오른쪽). 남은 양은 지금 문제도 셉니다.
+    showProgress() {
+      $('quiz-progress').textContent = this.practice
+        ? '연습 · 기록에 남지 않아요'
+        : `복습 ${SRS.reviewWords(state.words).length}개 · 새 단어 ${SRS.newWords(state.words).length}개 남음`;
+      $('quiz-tally').textContent = this.asked ? `맞힘 ${this.right} / ${this.asked}` : '';
+    },
+
     finish() {
       this.q = null;
       $('quiz-body').hidden = true;
       $('quiz-result').hidden = false;
-      if (!this.count) {
-        $('quiz-score').textContent = '오늘 풀 단어를 다 풀었어요. 내일 다시 오세요!';
+      const tally = this.asked ? ` 이번에 ${this.asked}문제 중 ${this.right}개를 맞혔어요.` : '';
+      if (this.practice) {
+        $('quiz-score').textContent = '전체 단어를 한 번씩 다 풀었어요!' + tally;
+      } else if (this.asked) {
+        $('quiz-score').textContent = '복습할 단어와 새 단어를 다 풀었어요!' + tally;
       } else {
-        $('quiz-score').textContent = `${this.practice ? '연습 끝! ' : '오늘 공부 끝! '}`
-          + `${this.count}문제 중 ${this.firstTry}개를 한 번에 맞혔어요.`;
+        $('quiz-score').textContent = '지금은 복습할 단어도, 새 단어도 없어요. 복습할 단어는 날짜가 되면 다시 나와요.';
       }
-      $('quiz-practice').textContent = this.practice ? '한 번 더 연습하기' : '전체 단어로 연습하기';
+      $('quiz-practice').textContent = this.practice ? '처음부터 다시 연습하기' : '전체 단어로 연습하기';
     },
   };
 
@@ -493,19 +498,42 @@
   }))));
 
   // ---------- 기본 단어 한꺼번에 넣기 (pack.js) ----------
-  // Claude 앱에서만 보입니다. 단어마다 저장하므로 200개면 잠깐 걸립니다.
-  // 중간에 멈추면 다시 눌러 이어서 넣고, 다 넣고 나면 버튼이 사라집니다.
+  // Claude 앱에서만 보입니다. 아직 넣지 않은 묶음의 단어 중 단어장에 없는 것만 넣습니다.
+  // 이미 넣은 묶음은 다시 넣지 않으므로, 지운 단어가 되살아나지 않습니다.
+  // 단어마다 저장하므로 수백 개면 잠깐 걸립니다. 중간에 멈추면 다시 눌러 이어서 넣습니다.
   const pack = {
     running: false,
 
+    done() {
+      const ids = new Set(state.meta.packs || []);
+      if (state.meta.pack) ids.add(state.meta.pack); // 예전 기록 { pack: 'toeic-1' }
+      return ids;
+    },
+
+    pending() {
+      const done = this.done();
+      return WORD_PACKS.filter((p) => !done.has(p.id));
+    },
+
+    todo() {
+      const have = new Set(state.words.map((w) => w.word.toLowerCase()));
+      return this.pending().flatMap((p) => Store.packWords(p)).filter((w) => !have.has(w.word.toLowerCase()));
+    },
+
     refresh() {
-      const on = !!store && store.mode === 'cloud' && state.meta.pack !== WORD_PACK.id;
+      const n = store && store.mode === 'cloud' ? this.todo().length : 0;
+      const on = n > 0 || this.running;
       document.querySelectorAll('.pack').forEach((el) => { el.hidden = !on; });
       if (!on || this.running) return;
-      const n = WORD_PACK.words.filter(([word]) => !findWord(word)).length;
+      const first = this.done().size === 0;
+      document.querySelectorAll('.pack-text').forEach((el) => {
+        el.textContent = first
+          ? '토익에 자주 나오는 단어를 한 번에 넣을 수 있어요. 필요 없는 단어는 나중에 단어장에서 지우면 돼요.'
+          : '토익 단어를 더 준비했어요. 이미 있는 단어는 건너뛰고, 지운 단어는 다시 넣지 않아요.';
+      });
       document.querySelectorAll('.pack-btn').forEach((b) => {
         b.disabled = false;
-        b.textContent = `${WORD_PACK.name} ${n}개 넣기`;
+        b.textContent = first ? `토익 단어 ${n}개 넣기` : `토익 단어 ${n}개 더 넣기`;
       });
     },
 
@@ -513,7 +541,8 @@
       if (this.running) return;
       this.running = true;
       const btns = [...document.querySelectorAll('.pack-btn')];
-      const todo = Store.packWords().filter((w) => !findWord(w.word));
+      const packs = this.pending();
+      const todo = this.todo();
       let done = 0;
       let stopped = false;
       for (const w of todo) {
@@ -534,7 +563,9 @@
         done++;
       }
       if (!stopped) {
-        state.meta = { ...state.meta, pack: WORD_PACK.id };
+        const ids = [...this.done(), ...packs.map((p) => p.id)];
+        const { pack: _old, ...rest } = state.meta;
+        state.meta = { ...rest, packs: ids };
         await store.setMeta(state.meta);
       }
       state.words.sort(byAdded);
@@ -543,12 +574,11 @@
       screens[currentScreen].enter();
       notice(stopped
         ? `${done}개까지 넣고 멈췄어요. 버튼을 다시 누르면 이어서 넣어요.`
-        : `${done}개를 넣었어요. 새 단어는 하루 ${SRS.NEW_PER_DAY}개씩 나와요.`, stopped ? '' : 'ok');
+        : `${done}개를 넣었어요. 퀴즈에서 새 단어로 차례대로 나와요.`, stopped ? '' : 'ok');
     },
   };
 
   document.querySelectorAll('.pack-btn').forEach((b) => b.addEventListener('click', () => pack.run()));
-  document.querySelectorAll('.new-per-day').forEach((el) => { el.textContent = SRS.NEW_PER_DAY; });
 
   // ---------- 화면 전환 ----------
   const screens = { home, quiz, words };

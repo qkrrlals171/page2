@@ -11,7 +11,8 @@
 // 사용법: const s = await Store.open();  s.mode는 'cloud' 또는 'local'
 //         const { words, meta } = await s.load();
 //         s.put(단어, 전체 목록);  s.remove(id, 전체 목록);  s.setMeta(meta);
-// meta는 단어가 아닌 설정입니다. 지금은 { pack: 넣은 기본 단어 묶음 id } 하나뿐입니다.
+// meta는 단어가 아닌 설정입니다. 지금은 { packs: [넣은 기본 단어 묶음 id …] } 하나뿐입니다.
+// (예전에는 { pack: 'toeic-1' } 하나였습니다. app.js가 둘 다 읽습니다.)
 const Store = (() => {
   const PROGRESS = ['box', 'due', 'reviews', 'lapses', 'last'];
   const LOAD_TIMEOUT_MS = 10000;
@@ -32,10 +33,10 @@ const Store = (() => {
         // 저장된 게 없거나 읽을 수 없으면 예시 단어로 시작합니다.
       }
       if (data && Array.isArray(data.words) && data.progress) {
-        return { words: data.words.map((w) => ({ ...w, ...data.progress[w.id] })), meta: { pack: WORD_PACK.id } };
+        return { words: data.words.map((w) => ({ ...w, ...data.progress[w.id] })), meta: { packs: allPackIds() } };
       }
-      // 처음이면 기본 단어 묶음으로 시작합니다.
-      return { words: packWords(), meta: { pack: WORD_PACK.id } };
+      // 처음이면 기본 단어 묶음 전부로 시작합니다.
+      return { words: WORD_PACKS.flatMap(packWords), meta: { packs: allPackIds() } };
     },
 
     async setMeta() {
@@ -77,15 +78,18 @@ const Store = (() => {
     },
   };
 
-  // 기본 단어 묶음(pack.js)을 단어 목록으로.
+  // 기본 단어 묶음 하나(pack.js)를 단어 목록으로.
   // added를 고정된 옛날 시각에서 하나씩 줄여, 직접 넣은 단어보다 늘 뒤에, 묶음 순서대로 나오게 합니다
-  // (나눠서 넣어도 순서가 같음).
+  // (나눠서 넣어도 순서가 같음). 뒤 묶음은 앞 묶음보다 뒤에 나옵니다.
   const PACK_ADDED = 1e12;
-  function packWords() {
-    return WORD_PACK.words.map(([word, pos, meaning, example, exampleKo], i) => ({
-      id: 'p' + String(i + 1).padStart(3, '0'), word, pos, meaning, example, exampleKo, added: PACK_ADDED - i,
+  const PACK_SIZE = 10000; // 묶음 하나의 최대 단어 수
+  function packWords(pack) {
+    const base = PACK_ADDED - WORD_PACKS.indexOf(pack) * PACK_SIZE;
+    return pack.words.map(([word, pos, meaning, example, exampleKo], i) => ({
+      id: pack.prefix + String(i + 1).padStart(3, '0'), word, pos, meaning, example, exampleKo, added: base - i,
     }));
   }
+  const allPackIds = () => WORD_PACKS.map((p) => p.id);
 
   // ---------- Claude 계정에 저장 ----------
   // 단어 하나가 문서 하나입니다. 채점할 때마다 그 단어 문서만 다시 씁니다.
