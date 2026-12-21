@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>영어 단어 암기</title>
-<meta name="claude:search" content="영어 단어 암기 앱. 영어 단어만 넣으면 Claude가 품사, 한국어 뜻, 예문과 해석을 채워 줍니다. 영어→한국어, 한국어→영어, 예문 빈칸 채우기 4지선다 퀴즈를 풀고, 결과에 따라 간격 반복(라이트너 상자)으로 다음 복습 날짜를 정합니다. 플래시카드도 있습니다. 단어장, 영단어 퀴즈, 토익 단어.">
+<meta name="claude:search" content="영어 단어 암기 앱. 영어 단어만 넣으면 Claude가 품사, 한국어 뜻, 예문과 해석을 채워 줍니다. 영어→한국어, 한국어→영어, 예문 빈칸 채우기 4지선다 퀴즈를 풀고, 결과에 따라 간격 반복(라이트너 상자)으로 다음 복습 날짜를 정합니다. 단어장, 영단어 퀴즈, 토익 단어.">
 <!-- 폰 '홈 화면에 추가'용: 아이콘, 이름, 주소창 없이 열기 -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -22,7 +22,6 @@
     <nav class="tabs">
       <a href="#home">홈</a>
       <a href="#quiz">퀴즈</a>
-      <a href="#study">카드 학습</a>
       <a href="#words">단어장</a>
     </nav>
   </header>
@@ -41,7 +40,6 @@
       </div>
       <div class="home-btns" id="home-start">
         <a class="btn primary wide" href="#quiz">퀴즈로 공부하기</a>
-        <a class="btn wide" href="#study">카드로 보기</a>
       </div>
       <p class="help center" id="home-note">새 단어는 하루 <span class="new-per-day">20</span>개씩 나와요. 복습할 단어는 날짜가 되면 다 나와요.</p>
       <div class="empty" id="home-empty" hidden>
@@ -51,37 +49,6 @@
       <div class="pack" hidden>
         <p>토익에 자주 나오는 단어를 한 번에 넣을 수 있어요. 필요 없는 단어는 나중에 단어장에서 지우면 돼요.</p>
         <button type="button" class="btn primary wide pack-btn">토익 필수 단어 넣기</button>
-      </div>
-    </section>
-
-    <!-- 카드 학습: 단어 보고 → 뜻 확인 → 스스로 채점 -->
-    <section id="screen-study" class="screen" hidden>
-      <div id="study-body">
-        <p class="progress" id="study-progress"></p>
-        <div class="card">
-          <div class="word" id="card-word"></div>
-          <button type="button" class="icon" id="card-speak" aria-label="발음 듣기">
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-          <div class="back" id="card-back" hidden>
-            <div class="meaning"><span class="pos" id="card-pos"></span> <span id="card-meaning"></span></div>
-            <div class="example" id="card-example"></div>
-            <div class="example-ko" id="card-example-ko"></div>
-          </div>
-        </div>
-        <div class="actions" id="study-front">
-          <button type="button" class="btn primary" id="btn-flip">뜻 보기</button>
-        </div>
-        <div class="actions" id="study-back" hidden>
-          <button type="button" class="btn bad" data-grade="0">몰라요</button>
-          <button type="button" class="btn" data-grade="1">애매해요</button>
-          <button type="button" class="btn good" data-grade="2">알아요</button>
-        </div>
-        <p class="hint">키보드: Space 뜻 보기 · 1 몰라요 · 2 애매해요 · 3 알아요</p>
-      </div>
-      <div class="empty" id="study-empty" hidden>
-        <p id="study-empty-text">오늘 복습할 단어를 다 봤어요.</p>
-        <a class="btn" href="#quiz" id="study-empty-quiz">퀴즈 풀기</a>
       </div>
     </section>
 

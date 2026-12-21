@@ -49,8 +49,6 @@ h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
   padding: 11px 16px; cursor: pointer;
 }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.good { color: var(--good); }
-.btn.bad { color: var(--bad); }
 .btn.wide { width: 100%; }
 .btn:disabled { cursor: default; }
 button, .btn, .tabs a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } /* 연타해도 확대되지 않게 */
@@ -80,13 +78,7 @@ input {
   min-height: 240px; padding: 28px 20px; text-align: center;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
 }
-.card .word { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.card .back { display: grid; gap: 8px; }
-.card .meaning { font-size: 20px; }
-.card .example { color: var(--muted); font-style: italic; }
-.card .example-ko { color: var(--muted); font-size: 14px; }
 .pos { color: var(--accent); font-size: 13px; font-weight: 600; }
-.card .pos:empty { display: none; }
 .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 12px; }
 .hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 14px; }
 @media (hover: none) { .hint { display: none; } }

@@ -1,6 +1,6 @@
 // 화면 전환과 화면별 동작.
 //
-// 화면은 주소의 # 뒤 이름으로 고릅니다(#home, #study, #quiz, #words).
+// 화면은 주소의 # 뒤 이름으로 고릅니다(#home, #quiz, #words).
 // 새 화면을 추가하려면
 //   1) index.html에 <section id="screen-이름" class="screen" hidden> 추가
 //   2) 탭 메뉴에 <a href="#이름"> 추가
@@ -79,76 +79,6 @@
       $('stat-total').textContent = state.words.length;
     },
   };
-
-  // ---------- 카드 학습 ----------
-  const study = {
-    queue: [],
-    current: null,
-    flipped: false,
-
-    enter() {
-      this.queue = shuffle(dueWords());
-      const none = state.words.length === 0;
-      $('study-empty-text').textContent = none ? '단어장에 단어를 먼저 넣어 주세요.' : '오늘 복습할 단어를 다 봤어요.';
-      $('study-empty-quiz').textContent = none ? '단어 넣으러 가기' : '퀴즈 풀기';
-      $('study-empty-quiz').href = none ? '#words' : '#quiz';
-      this.next();
-    },
-
-    next() {
-      this.current = this.queue.shift() || null;
-      this.flipped = false;
-      $('study-body').hidden = !this.current;
-      $('study-empty').hidden = !!this.current;
-      if (!this.current) return;
-
-      const w = this.current;
-      $('study-progress').textContent = `남은 카드 ${this.queue.length + 1}장`;
-      $('card-word').textContent = w.word;
-      $('card-pos').textContent = w.pos || '';
-      $('card-meaning').textContent = w.meaning;
-      $('card-example').textContent = w.example || '';
-      $('card-example-ko').textContent = w.exampleKo || '';
-      $('card-back').hidden = true;
-      $('study-front').hidden = false;
-      $('study-back').hidden = true;
-    },
-
-    flip() {
-      if (!this.current || this.flipped) return;
-      this.flipped = true;
-      $('card-back').hidden = false;
-      $('study-front').hidden = true;
-      $('study-back').hidden = false;
-    },
-
-    answer(g) {
-      if (!this.current || !this.flipped) return;
-      const w = this.current;
-      Object.assign(w, SRS.grade(w, g));
-      save(w);
-      // 몰라요는 이번 학습이 끝나기 전에 한 번 더 봅니다.
-      if (g === SRS.GRADE.AGAIN) this.queue.push(w);
-      this.next();
-    },
-  };
-
-  $('card-speak').hidden = !canSpeak;
-  $('btn-flip').addEventListener('click', () => study.flip());
-  $('card-speak').addEventListener('click', () => study.current && speak(study.current.word));
-  $('study-back').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-grade]');
-    if (btn) study.answer(Number(btn.dataset.grade));
-  });
-  document.addEventListener('keydown', (e) => {
-    if (currentScreen !== 'study' || e.target.matches('input') || e.repeat) return;
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      study.flip();
-    } else if (['1', '2', '3'].includes(e.key)) {
-      study.answer(Number(e.key) - 1);
-    }
-  });
 
   // ---------- 퀴즈 ----------
   // 오늘 볼 단어(복습할 단어 + 오늘 몫의 새 단어)로 문제를 내고, 결과를 복습 일정에 남깁니다.
@@ -621,7 +551,7 @@
   document.querySelectorAll('.new-per-day').forEach((el) => { el.textContent = SRS.NEW_PER_DAY; });
 
   // ---------- 화면 전환 ----------
-  const screens = { home, study, quiz, words };
+  const screens = { home, quiz, words };
 
   function route() {
     const name = location.hash.slice(1);
