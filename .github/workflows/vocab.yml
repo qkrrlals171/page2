@@ -32,14 +32,23 @@ jobs:
       - uses: actions/configure-pages@v5
         id: pages
 
-      - name: 지금 올라가 있는 KBO 페이지 받기
+      - name: 지금 올라가 있는 KBO 페이지 받기 (있으면)
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           mkdir -p site
-          curl -fsSL --retry 3 "$BASE_URL/" -o site/index.html
-          # 엉뚱한 페이지를 받았으면 여기서 멈춥니다. KBO 페이지를 지우고 배포하지 않게.
-          grep -q "KBO" site/index.html
+          code=$(curl -sSL --retry 3 -o site/index.html -w '%{http_code}' "$BASE_URL/")
+          if [ "$code" = "404" ]; then
+            # KBO 페이지가 내려가 있으면 단어장만 올립니다.
+            rm -f site/index.html
+            echo "::notice::KBO 페이지가 없어서 단어장만 배포합니다."
+          elif [ "$code" = "200" ] && grep -q "KBO" site/index.html; then
+            echo "KBO 페이지를 함께 올립니다."
+          else
+            # 서버 오류나 엉뚱한 페이지면 배포하지 않고 멈춥니다. 올라가 있는 KBO 페이지를 지우지 않게.
+            echo "::error::KBO 페이지를 받지 못했습니다 (HTTP $code)."
+            exit 1
+          fi
 
       - name: 단어장 넣기
         run: cp -r vocab site/vocab
