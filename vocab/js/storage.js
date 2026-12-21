@@ -9,7 +9,9 @@
 // 한 번도 안 본 단어에는 학습 기록 칸이 없습니다.
 //
 // 사용법: const s = await Store.open();  s.mode는 'cloud' 또는 'local'
-//         const words = await s.load();  s.put(단어, 전체 목록);  s.remove(id, 전체 목록);
+//         const { words, meta } = await s.load();
+//         s.put(단어, 전체 목록);  s.remove(id, 전체 목록);  s.setMeta(meta);
+// meta는 단어가 아닌 설정입니다. 지금은 { pack: 넣은 기본 단어 묶음 id } 하나뿐입니다.
 const Store = (() => {
   const PROGRESS = ['box', 'due', 'reviews', 'lapses', 'last'];
   const LOAD_TIMEOUT_MS = 10000;
@@ -30,9 +32,14 @@ const Store = (() => {
         // 저장된 게 없거나 읽을 수 없으면 예시 단어로 시작합니다.
       }
       if (data && Array.isArray(data.words) && data.progress) {
-        return data.words.map((w) => ({ ...w, ...data.progress[w.id] }));
+        return { words: data.words.map((w) => ({ ...w, ...data.progress[w.id] })), meta: { pack: WORD_PACK.id } };
       }
-      return SAMPLE_WORDS.map((w) => ({ ...w }));
+      // 처음이면 기본 단어 묶음으로 시작합니다.
+      return { words: packWords(), meta: { pack: WORD_PACK.id } };
+    },
+
+    async setMeta() {
+      // 브라우저 저장에는 따로 둘 설정이 없습니다.
     },
 
     // 브라우저 저장은 통째로 다시 씁니다.
@@ -70,8 +77,21 @@ const Store = (() => {
     },
   };
 
+  // 기본 단어 묶음(pack.js)을 단어 목록으로.
+  // added를 고정된 옛날 시각에서 하나씩 줄여, 직접 넣은 단어보다 늘 뒤에, 묶음 순서대로 나오게 합니다
+  // (나눠서 넣어도 순서가 같음).
+  const PACK_ADDED = 1e12;
+  function packWords() {
+    return WORD_PACK.words.map(([word, pos, meaning, example, exampleKo], i) => ({
+      id: 'p' + String(i + 1).padStart(3, '0'), word, pos, meaning, example, exampleKo, added: PACK_ADDED - i,
+    }));
+  }
+
   // ---------- Claude 계정에 저장 ----------
   // 단어 하나가 문서 하나입니다. 채점할 때마다 그 단어 문서만 다시 씁니다.
+  // 설정은 같은 곳의 META_ID 문서 하나에 둡니다.
+  const META_ID = '_meta';
+
   function cloud(db, uid, onError) {
     const col = db.collection('data/users/' + uid);
     let chain = Promise.resolve();
@@ -93,8 +113,15 @@ const Store = (() => {
         const timeout = new Promise((_, reject) =>
           setTimeout(() => reject({ code: 'timeout' }), LOAD_TIMEOUT_MS));
         const snap = await Promise.race([col.get(), timeout]);
-        const words = snap.docs.filter((d) => d.exists).map((d) => ({ ...d.data(), id: d.id }));
-        return words.sort((a, b) => (b.added ?? 0) - (a.added ?? 0));
+        const docs = snap.docs.filter((d) => d.exists);
+        const metaDoc = docs.find((d) => d.id === META_ID);
+        const words = docs.filter((d) => d.id !== META_ID).map((d) => ({ ...d.data(), id: d.id }));
+        words.sort((a, b) => (b.added ?? 0) - (a.added ?? 0));
+        return { words, meta: metaDoc ? { ...metaDoc.data() } : {} };
+      },
+
+      setMeta(meta) {
+        return queue(() => col.doc(META_ID).set(meta));
       },
 
       put(word) {
@@ -118,5 +145,5 @@ const Store = (() => {
     return local; // Claude 앱이지만 로그인 전 등으로 계정 저장소를 못 쓸 때
   }
 
-  return { open, local };
+  return { open, local, packWords };
 })();

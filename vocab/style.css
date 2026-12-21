@@ -131,3 +131,10 @@ input {
 .empty { color: var(--muted); text-align: center; padding: 40px 0; }
 .foot { margin-top: 20px; text-align: right; }
 .mode { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
+.notice.ok { border-color: var(--good); color: var(--good); }
+.help.center { text-align: center; margin-top: 10px; }
+.pack {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; margin: 16px 0; display: grid; gap: 10px;
+}
+.pack p { margin: 0; font-size: 14px; color: var(--muted); }

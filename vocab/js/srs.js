@@ -12,6 +12,8 @@ const SRS = (() => {
   const MAX_BOX = INTERVALS.length - 1;
   // 이 상자 이상이면 '외운 단어'로 셉니다.
   const LEARNED_BOX = 3;
+  // 하루에 새로 꺼내는 단어 수. 복습할 단어는 이와 상관없이 다 나옵니다.
+  const NEW_PER_DAY = 20;
   const GRADE = { AGAIN: 0, HARD: 1, GOOD: 2 };
 
   // 날짜는 'YYYY-MM-DD' 문자열(기기 시간대 기준)로 다룹니다. 문자열 비교로 앞뒤를 알 수 있습니다.
@@ -44,6 +46,7 @@ const SRS = (() => {
       reviews: (cur.reviews ?? 0) + 1,
       lapses: (cur.lapses ?? 0) + (g === GRADE.AGAIN ? 1 : 0),
       last: now,
+      first: cur.first || now, // 처음 공부한 날 (하루 새 단어 수를 세는 데 씀)
     };
   }
 
@@ -55,6 +58,15 @@ const SRS = (() => {
     return !!p && (p.box ?? 0) >= LEARNED_BOX;
   }
 
-  // TODO: 하루에 새로 보는 단어 수 제한 (단어장이 커지면 첫날에 전부 쏟아짐)
-  return { INTERVALS, GRADE, today, addDays, grade, isDue, isLearned };
+  // 오늘 볼 단어: 복습할 때가 된 단어 전부 + 새 단어는 오늘 이미 시작한 수를 빼고 NEW_PER_DAY개까지.
+  // 새 단어는 단어장 위쪽(나중에 넣은 것)부터 나옵니다.
+  function todayWords(words, now = today()) {
+    const seen = words.filter((w) => w.due);
+    const startedToday = seen.filter((w) => w.first === now).length;
+    const fresh = words.filter((w) => !w.due).sort((a, b) => (b.added ?? 0) - (a.added ?? 0));
+    const room = Math.max(0, NEW_PER_DAY - startedToday);
+    return [...seen.filter((w) => w.due <= now), ...fresh.slice(0, room)];
+  }
+
+  return { INTERVALS, GRADE, NEW_PER_DAY, today, addDays, grade, isDue, isLearned, todayWords };
 })();

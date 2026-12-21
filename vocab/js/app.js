@@ -7,7 +7,7 @@
 //   3) 아래 screens에 { enter() { ... } } 추가 (화면에 들어올 때마다 불림)
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { words: [] }; // 단어 하나 = 단어 정보 + 학습 기록 (storage.js 참고)
+  const state = { words: [], meta: {} }; // 단어 하나 = 단어 정보 + 학습 기록 (storage.js 참고)
   let store = null;
   let currentScreen = null;
 
@@ -31,15 +31,18 @@
     speechSynthesis.speak(u);
   }
 
-  const dueWords = () => state.words.filter((w) => SRS.isDue(w));
+  const dueWords = () => SRS.todayWords(state.words); // 복습할 단어 + 오늘 몫의 새 단어
+  const byAdded = (a, b) => (b.added ?? 0) - (a.added ?? 0);
   const findWord = (word) => state.words.find((w) => w.word.toLowerCase() === word.toLowerCase());
   const newId = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   // 저장에 성공하면 이전 '저장하지 못했어요' 안내를 지웁니다.
   const save = (w) => store.put(w, state.words).then((ok) => ok && notice(''));
 
-  function notice(msg) {
+  // 화면 위 안내. kind가 'ok'면 알림, 없으면 오류.
+  function notice(msg, kind) {
     $('notice').textContent = msg || '';
     $('notice').hidden = !msg;
+    $('notice').classList.toggle('ok', kind === 'ok');
   }
 
   function onSaveError(e) {
@@ -70,6 +73,7 @@
       $('home-empty').hidden = !empty;
       document.querySelector('.stats').hidden = empty;
       $('home-start').hidden = empty;
+      $('home-note').hidden = empty;
       $('stat-due').textContent = dueWords().length;
       $('stat-learned').textContent = state.words.filter((w) => SRS.isLearned(w)).length;
       $('stat-total').textContent = state.words.length;
@@ -440,6 +444,64 @@
     '다음 복습': w.due || '새 단어',
   }))));
 
+  // ---------- 기본 단어 한꺼번에 넣기 (pack.js) ----------
+  // Claude 앱에서만 보입니다. 단어마다 저장하므로 200개면 잠깐 걸립니다.
+  // 중간에 멈추면 다시 눌러 이어서 넣고, 다 넣고 나면 버튼이 사라집니다.
+  const pack = {
+    running: false,
+
+    refresh() {
+      const on = !!store && store.mode === 'cloud' && state.meta.pack !== WORD_PACK.id;
+      document.querySelectorAll('.pack').forEach((el) => { el.hidden = !on; });
+      if (!on || this.running) return;
+      const n = WORD_PACK.words.filter(([word]) => !findWord(word)).length;
+      document.querySelectorAll('.pack-btn').forEach((b) => {
+        b.disabled = false;
+        b.textContent = `${WORD_PACK.name} ${n}개 넣기`;
+      });
+    },
+
+    async run() {
+      if (this.running) return;
+      this.running = true;
+      const btns = [...document.querySelectorAll('.pack-btn')];
+      const todo = Store.packWords().filter((w) => !findWord(w.word));
+      let done = 0;
+      let stopped = false;
+      for (const w of todo) {
+        btns.forEach((b) => {
+          b.disabled = true;
+          b.textContent = `넣는 중… ${done} / ${todo.length}`;
+        });
+        let ok = await store.put(w, state.words);
+        if (ok === false) {
+          await new Promise((r) => setTimeout(r, 3000)); // 잠깐 쉬고 한 번 더
+          ok = await store.put(w, state.words);
+        }
+        if (ok === false) {
+          stopped = true;
+          break;
+        }
+        state.words.push(w);
+        done++;
+      }
+      if (!stopped) {
+        state.meta = { ...state.meta, pack: WORD_PACK.id };
+        await store.setMeta(state.meta);
+      }
+      state.words.sort(byAdded);
+      this.running = false;
+      this.refresh();
+      screens[currentScreen].enter();
+      notice(stopped
+        ? `${done}개까지 넣고 멈췄어요. 버튼을 다시 누르면 이어서 넣어요.`
+        : `${done}개를 넣었어요. 새 단어는 하루 ${SRS.NEW_PER_DAY}개씩 나와요.`, stopped ? '' : 'ok');
+    },
+  };
+
+  document.querySelectorAll('.pack-btn').forEach((b) => b.addEventListener('click', () => pack.run()));
+  document.querySelectorAll('.new-per-day').forEach((el) => { el.textContent = SRS.NEW_PER_DAY; });
+
   // ---------- 화면 전환 ----------
   const screens = { home, study, quiz, words };
 
@@ -452,6 +514,7 @@
       else a.removeAttribute('aria-current');
     });
     screens[currentScreen].enter();
+    pack.refresh();
   }
 
   // ---------- 시작 ----------
@@ -460,7 +523,7 @@
     Fill.init().then(() => words.updateHelp(), () => {});
     try {
       store = await Store.open(onSaveError);
-      state.words = await store.load();
+      ({ words: state.words, meta: state.meta } = await store.load());
     } catch (e) {
       // 불러오지 못했을 때는 아무것도 저장하지 않습니다(있는 기록을 덮어쓰지 않게).
       $('loading').textContent = e && e.code === 'timeout'

@@ -35,14 +35,19 @@
     <!-- 홈: 오늘 할 양과 진도 -->
     <section id="screen-home" class="screen" hidden>
       <div class="stats">
-        <div class="stat"><span class="num" id="stat-due">0</span><span class="label">오늘 복습</span></div>
+        <div class="stat"><span class="num" id="stat-due">0</span><span class="label">오늘 볼 단어</span></div>
         <div class="stat"><span class="num" id="stat-learned">0</span><span class="label">외운 단어</span></div>
         <div class="stat"><span class="num" id="stat-total">0</span><span class="label">전체 단어</span></div>
       </div>
       <a class="btn primary wide" href="#study" id="home-start">학습 시작</a>
+      <p class="help center" id="home-note">새 단어는 하루 <span class="new-per-day">20</span>개씩 나와요. 복습할 단어는 날짜가 되면 다 나와요.</p>
       <div class="empty" id="home-empty" hidden>
-        <p>아직 단어가 없어요.<br>단어장에서 외울 단어를 넣어 보세요.</p>
-        <a class="btn primary" href="#words">단어 넣으러 가기</a>
+        <p>아직 단어가 없어요.</p>
+        <a class="btn" href="#words">단어 직접 넣기</a>
+      </div>
+      <div class="pack" hidden>
+        <p>토익에 자주 나오는 단어를 한 번에 넣을 수 있어요. 필요 없는 단어는 나중에 단어장에서 지우면 돼요.</p>
+        <button type="button" class="btn primary wide pack-btn">토익 필수 단어 넣기</button>
       </div>
     </section>
 
@@ -96,6 +101,10 @@
 
     <!-- 단어장: 추가 · 고치기 · 삭제 -->
     <section id="screen-words" class="screen" hidden>
+      <div class="pack" hidden>
+        <p>토익에 자주 나오는 단어를 한 번에 넣을 수 있어요. 필요 없는 단어는 나중에 지우면 돼요.</p>
+        <button type="button" class="btn primary wide pack-btn">토익 필수 단어 넣기</button>
+      </div>
       <form class="add" id="add-form" autocomplete="off">
         <label for="f-word" id="f-title">영어 단어 넣기</label>
         <div class="add-row">
@@ -131,7 +140,7 @@
 </div>
 
 <!-- 순서 중요: 아래 파일이 위 파일을 씁니다 -->
-<script src="js/words.js"></script>
+<script src="js/pack.js"></script>
 <script src="js/srs.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/fill.js"></script>
