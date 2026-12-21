@@ -270,7 +270,7 @@
     updateHelp() {
       const auto = Fill.ready() && !this.editId;
       $('f-help').textContent = auto
-        ? '뜻과 예문은 Claude가 채워요. 여러 개는 쉼표로 나눠 넣으세요.'
+        ? '영어 단어만 쓰면 뜻과 예문은 Claude가 채워요.'
         : this.editId ? '고칠 내용을 쓰고 저장을 누르세요.' : '뜻을 직접 써 주세요. (Claude 앱에서 열면 자동으로 채워져요)';
       if (!Fill.ready()) $('f-manual').open = true;
     },
@@ -329,31 +329,26 @@
         return this.status('뜻을 써 주세요.');
       }
 
-      // Claude에게 뜻·예문 묻기
-      const list = [...new Set(raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))];
-      const have = list.filter((x) => findWord(x));
-      const todo = list.filter((x) => !findWord(x));
-      if (!todo.length) return this.status(`이미 단어장에 있어요: ${have.join(', ')}`);
-      if (todo.length > Fill.MAX_WORDS) return this.status(`한 번에 ${Fill.MAX_WORDS}개까지 넣을 수 있어요.`);
+      // Claude에게 뜻·예문 묻기 (한 번에 한 단어씩)
+      if (/[,\n]/.test(raw)) return this.status('한 번에 한 단어씩 넣어 주세요.');
+      if (findWord(raw)) return this.status(`'${raw}'는 이미 단어장에 있어요.`);
 
       this.setBusy(true);
-      this.status(`Claude가 ${todo.length > 1 ? todo.length + '개 단어의 ' : ''}뜻과 예문을 찾는 중…`);
+      this.status('Claude가 뜻과 예문을 찾는 중…');
       try {
-        const results = await Fill.lookup(todo);
-        const added = [];
-        const failed = todo.slice(results.length); // 답이 모자라면 못 찾은 것으로
-        for (const r of results) {
-          if (r.error) failed.push(r.word);
-          else if (findWord(r.word)) have.push(r.word); // 철자를 고쳤더니 이미 있는 단어
-          else added.push(this.addOne(r).word);
+        const r = await Fill.lookup(raw);
+        if (r.error) {
+          this.status('뜻을 못 찾았어요. 철자를 확인하거나 아래 "뜻·예문 직접 쓰기"로 넣어 주세요.');
+        } else if (findWord(r.word)) {
+          // 철자를 고쳤더니 이미 있는 단어
+          this.status(`'${r.word}'는 이미 단어장에 있어요.`);
+        } else {
+          this.addOne(r);
+          this.render();
+          $('f-word').value = '';
+          const fixed = r.word.toLowerCase() !== raw.toLowerCase() ? ` (철자를 고쳤어요: ${raw} → ${r.word})` : '';
+          this.status(`추가했어요: ${r.word} — ${r.meaning}${fixed}`);
         }
-        this.render();
-        $('f-word').value = failed.join(', ');
-        const parts = [];
-        if (added.length) parts.push(`추가했어요: ${added.join(', ')}`);
-        if (have.length) parts.push(`이미 있는 단어: ${have.join(', ')}`);
-        if (failed.length) parts.push(`뜻을 못 찾았어요: ${failed.join(', ')} (철자를 확인하거나 직접 써 주세요)`);
-        this.status(parts.join(' · '));
       } catch (e) {
         const code = e && e.code;
         if (code === 'not_granted') {
