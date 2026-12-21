@@ -16,7 +16,12 @@ body {
   margin: 0; background: var(--bg); color: var(--text);
   font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
-.wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+/* 홈 화면 앱으로 열면 화면 위 시계·노치 영역까지 쓰므로 그만큼 띄웁니다. */
+.wrap {
+  max-width: 640px; margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+           max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
 h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
 
 /* 탭 */
@@ -39,10 +44,12 @@ h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
 .btn.bad { color: var(--bad); }
 .btn.wide { width: 100%; }
 .btn:disabled { cursor: default; }
+button, .btn, .tabs a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } /* 연타해도 확대되지 않게 */
 .icon { border: 0; background: none; font-size: 20px; cursor: pointer; padding: 4px; }
 .link { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+/* 글자가 16px보다 작으면 아이폰이 입력할 때 화면을 확대합니다. */
 input {
-  font: inherit; color: var(--text); background: var(--surface);
+  font: inherit; font-size: 16px; color: var(--text); background: var(--surface);
   border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0;
 }
 

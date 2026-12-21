@@ -1,0 +1,59 @@
+name: 단어장 배포
+
+# vocab/ 를 고쳐 main에 올리면 단어장 페이지를 다시 배포합니다.
+# GitHub Pages는 배포할 때마다 사이트 전체를 바꿉니다.
+# 그래서 KBO 스탯 페이지는 새로 계산하지 않고, 지금 올라가 있는 것을 받아 함께 올립니다.
+# (반대로 KBO 스탯 갱신 워크플로도 배포할 때 vocab/ 를 함께 올립니다.)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "vocab/**"
+      - ".github/workflows/vocab.yml"
+  workflow_dispatch:           # Actions 탭에서 수동 실행
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - name: 지금 올라가 있는 KBO 페이지 받기
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          mkdir -p site
+          curl -fsSL --retry 3 "$BASE_URL/" -o site/index.html
+          # 엉뚱한 페이지를 받았으면 여기서 멈춥니다. KBO 페이지를 지우고 배포하지 않게.
+          grep -q "KBO" site/index.html
+
+      - name: 단어장 넣기
+        run: cp -r vocab site/vocab
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

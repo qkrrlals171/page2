@@ -13,6 +13,8 @@ FanGraphs나 Baseball-Reference 값을 가져오지 않습니다. 가중치, 파
 
 **페이지 주소:** https://qkrrlals171.github.io/page2/
 
+같은 저장소에 영어 단어 암기 페이지도 있습니다: https://qkrrlals171.github.io/page2/vocab/ ([설명](vocab/README.md))
+
 ## GitHub에서 자동으로 돌아가는 방식
 
 `.github/workflows/update.yml`이 정규시즌 기간(3~10월)에 매일 두 번 실행됩니다.
